@@ -624,7 +624,7 @@ library.ready().then(() => panels.refreshLibrary());
 // same-origin); сэмплы CDN не перехватываются — их держит HTTP-кэш браузера.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error: unknown) => {
       console.error("Не удалось зарегистрировать service worker", error);
     });
   });

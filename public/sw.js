@@ -2,7 +2,7 @@
  * Service worker офлайна (критерий приёмки SPEC §7.6: «офлайн после первой
  * загрузки»). Регистрируется только в prod (main.ts, import.meta.env.PROD).
  *
- *  - install: precache оболочки «/» (index.html);
+ *  - install: precache оболочки «./» (index.html; относительный путь — работает и в корне, и в подкаталоге Pages);
  *  - статика same-origin GET (бандл, стили, иконки — имена хэшированы):
  *    cache-first — после первого захода живут в кэше;
  *  - навигации: network-first с фолбэком на кэш «/» — новый деплой
@@ -16,7 +16,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.add("/"))
+      .then((cache) => cache.add("./"))
       .then(() => self.skipWaiting()),
   );
 });

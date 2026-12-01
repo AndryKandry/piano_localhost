@@ -25,6 +25,8 @@ export const ORCHESTRA_LAYERS: ReadonlyArray<SfontSpec> = [
   { instrument: "brass_section", releaseSec: 0.4, loadLoopData: false, gain: 0.55 },
   { instrument: "choir_aahs", releaseSec: 0.9, loadLoopData: false, gain: 0.5 },
   { instrument: "timpani", releaseSec: 0.5, loadLoopData: false, gain: 0.35 },
+  // Рояль (запрос игрока 2026-12-01): acoustic_grand_piano из того же банка.
+  { instrument: "acoustic_grand_piano", releaseSec: 0.9, loadLoopData: false, gain: 0.85 },
   // Расширение (запрос игрока 2026-12-01): плотность середины и фундамент.
   { instrument: "french_horn", releaseSec: 0.5, loadLoopData: false, gain: 0.45 },
   { instrument: "clarinet", releaseSec: 0.5, loadLoopData: false, gain: 0.4 },
