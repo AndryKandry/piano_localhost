@@ -21,7 +21,7 @@ import { SoundFontSource } from "./sfont";
  * (PIANO-21): игрок сведёт по слуху, меняя gain слоя.
  */
 export const ORCHESTRA_LAYERS: ReadonlyArray<SfontSpec> = [
-  { instrument: "string_ensemble_1", releaseSec: 0.9, loadLoopData: false, gain: 1.0 },
+  { instrument: "string_ensemble_1", releaseSec: 0.9, loadLoopData: false, gain: 0.8 },
   { instrument: "brass_section", releaseSec: 0.4, loadLoopData: false, gain: 0.55 },
   { instrument: "choir_aahs", releaseSec: 0.9, loadLoopData: false, gain: 0.5 },
   { instrument: "timpani", releaseSec: 0.5, loadLoopData: false, gain: 0.35 },
