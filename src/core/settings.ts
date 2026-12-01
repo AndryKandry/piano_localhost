@@ -36,9 +36,10 @@ export const GUITAR_HINT_MODES: readonly GuitarHintMode[] = ["keyboard", "fretbo
  * (курсор на ~25% ширины). Стан рисуется только в обучении/автоплее; в
  * свободной игре поле пусто, как раньше (SPEC §4.3).
  */
-export type MelodyDisplay = "falling" | "staff";
+/** Отображение мелодии: падающие блоки / стан в темпе / стан с ожиданием нажатия. */
+export type MelodyDisplay = "falling" | "staff" | "staffWait";
 
-export const MELODY_DISPLAYS: readonly MelodyDisplay[] = ["falling", "staff"];
+export const MELODY_DISPLAYS: readonly MelodyDisplay[] = ["falling", "staff", "staffWait"];
 
 export interface Settings {
   partyColors: PartyColors;

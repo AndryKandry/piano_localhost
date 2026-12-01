@@ -82,6 +82,10 @@ function testNormalize(): void {
     HIT_WINDOW_MIN_MS,
     "окно попадания клампится к минимуму 50 мс",
   );
+  // Отображение мелодии (PIANO-16, вариант B): три режима, мусор → дефолт.
+  assertEqual(normalizeSettings({ melodyDisplay: "staffWait" }).melodyDisplay, "staffWait", "staffWait валиден");
+  assertEqual(normalizeSettings({ melodyDisplay: "staff" }).melodyDisplay, "staff", "staff валиден");
+  assertEqual(normalizeSettings({ melodyDisplay: "ticker" }).melodyDisplay, "falling", "мусор → falling");
   // Метроном (PIANO-15): absent в старых сохранениях → выкл, boolean проходит.
   assertEqual(normalizeSettings(null).metronomeOn, DEFAULT_SETTINGS.metronomeOn, "метроном без записи → выкл");
   assertEqual(normalizeSettings({ metronomeOn: true }).metronomeOn, true, "метроном persist true");

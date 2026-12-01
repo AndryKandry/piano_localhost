@@ -515,10 +515,16 @@ function drawFrame(): void {
     const melody = player.currentMelody;
     const songTime = player.songTime();
 
-    // Нотный стан (PIANO-16): только в обучении/автоплее с мелодией; в
-    // свободной игре поле пусто, как раньше (SPEC §4.3). Ровно один рендер
-    // рисует #noteCanvas в кадре — буферы не конфликтуют.
-    const staffMode = settings.get().melodyDisplay === "staff" && melody !== null && player.currentMode !== "free";
+    // Нотный стан (PIANO-16): в «Стан» и «Стан (ждать)»; в свободной игре
+    // поле пусто, как раньше (SPEC §4.3). Ровно один рендер рисует #noteCanvas
+    // в кадре — буферы не конфликтуют.
+    const display = settings.get().melodyDisplay;
+    // «Стан (ждать)»: режим сам держит ожидание нажатия — чекбокс Wait
+    // отключён, форсим каждый кадр (idempotent).
+    if (display === "staffWait" && melody !== null && player.currentMode !== "free" && !player.isWaitMode) {
+      player.setWaitMode(true);
+    }
+    const staffMode = (display === "staff" || display === "staffWait") && melody !== null && player.currentMode !== "free";
     if (staffMode && melody) {
       // Шрифт глифов (SMuFL) лениво при первом кадре стана; до загрузки стан
       // виден линиями — головки появятся с шрифтом.

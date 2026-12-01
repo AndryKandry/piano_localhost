@@ -9,7 +9,12 @@
  * пока на нём фокус (пользователь тащит ползунок).
  */
 import { HAND_MODE_NAMES, PLAYER_MODE_NAMES, type HandMode, type PlayerMode, type Player } from "../player/player";
-import { HIT_WINDOW_MAX_MS, HIT_WINDOW_MIN_MS, type SettingsStore } from "../core/settings";
+import {
+  HIT_WINDOW_MAX_MS,
+  HIT_WINDOW_MIN_MS,
+  type MelodyDisplay,
+  type SettingsStore,
+} from "../core/settings";
 import { el, gameButton } from "./dom";
 
 export interface ControlsApi {
@@ -77,17 +82,27 @@ export function initControls(deps: ControlsDeps): ControlsApi {
   const metroLabel = el("label", "check-label", "Метроном");
   metroLabel.htmlFor = metroCheck.id;
 
-  // --- Нотный стан (PIANO-16, бэклог SPEC §8): мелодия станом вместо падающих
-  // нот, persist в настройки. Стан рисуется в обучении/автоплее; в свободной
-  // игре поле пусто при любом значении. Хоткея нет — только чекбокс.
-  const staffCheck = el("input") as HTMLInputElement;
-  staffCheck.type = "checkbox";
-  staffCheck.id = "staffDisplayCheck";
-  staffCheck.addEventListener("change", () => {
-    settings.update({ melodyDisplay: staffCheck.checked ? "staff" : "falling" });
-  });
-  const staffLabel = el("label", "check-label", "Стан");
-  staffLabel.htmlFor = staffCheck.id;
+  // --- Отображение мелодии (PIANO-16 + вариант B ревью UX): сегмент трёх
+  // режимов. «Стан (ждать)» — стан + форсированный wait-mode: время стоит,
+  // пока нота не сыграна (чтение с листа в своём темпе, как в Азбуке).
+  // В этом режиме чекбокс Wait-mode отключён и включён принудительно.
+  const DISPLAY_LABELS: ReadonlyArray<readonly [MelodyDisplay, string]> = [
+    ["falling", "Блоки"],
+    ["staff", "Стан"],
+    ["staffWait", "Стан (ждать)"],
+  ];
+  const displayButtons = new Map<MelodyDisplay, HTMLButtonElement>();
+  const displayGroup = el("div", "seg");
+  displayGroup.setAttribute("role", "group");
+  displayGroup.setAttribute("aria-label", "Отображение мелодии");
+  for (const [value, label] of DISPLAY_LABELS) {
+    const button = gameButton(label, () => {
+      settings.update({ melodyDisplay: value });
+      if (value === "staffWait") player.setWaitMode(true); // режим = ждать нажатия
+    }, "btn seg-item");
+    displayButtons.set(value, button);
+    displayGroup.appendChild(button);
+  }
 
   // --- Множитель скорости ---
   const multSlider = el("input") as HTMLInputElement;
@@ -130,8 +145,7 @@ export function initControls(deps: ControlsDeps): ControlsApi {
     waitLabel,
     metroCheck,
     metroLabel,
-    staffCheck,
-    staffLabel,
+    wrapWithLabel("Отображение:", displayGroup),
     sliderGroup("Множитель", multSlider, multValue),
     sliderGroup("Окно", windowSlider, windowValue),
     wrapWithLabel("Мелодия:", songTitle),
@@ -144,7 +158,7 @@ export function initControls(deps: ControlsDeps): ControlsApi {
     hand: "",
     wait: false as boolean,
     metro: false as boolean,
-    staff: false as boolean,
+    display: "falling" as MelodyDisplay,
     mult: "",
     window: "",
     start: null as boolean | null,
@@ -199,10 +213,15 @@ export function initControls(deps: ControlsDeps): ControlsApi {
         cache.metro = player.isMetronomeOn;
         metroCheck.checked = player.isMetronomeOn;
       }
-      const staffOn = settings.get().melodyDisplay === "staff";
-      if (staffOn !== cache.staff) {
-        cache.staff = staffOn;
-        staffCheck.checked = staffOn;
+      // Отображение: сегмент по настройке + принудительный wait в «Стан (ждать)»
+      // (чекбокс Wait отключён — режим сам держит ожидание нажатия).
+      const display = settings.get().melodyDisplay;
+      if (display !== cache.display) {
+        cache.display = display;
+        syncSeg(displayButtons, display);
+        const waitForced = display === "staffWait";
+        waitCheck.disabled = waitForced;
+        if (waitForced) waitCheck.checked = true;
       }
 
       const multText = `×${player.speedMultiplier.toFixed(2)}`;
