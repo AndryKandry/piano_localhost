@@ -251,7 +251,7 @@ function testOrchestra(): void {
   assert(instruments.includes("brass_section"), "слой: медь");
   assert(instruments.includes("choir_aahs"), "слой: хор");
   assert(instruments.includes("timpani"), "слой: литавры");
-  assertEqual(new Set(instruments).size, 4, "инструменты слоёв не повторяются");
+  assertEqual(new Set(instruments).size, ORCHESTRA_LAYERS.length, "инструменты слоёв не повторяются");
   for (const layer of ORCHESTRA_LAYERS) {
     assert(layer.releaseSec > 0, `releaseSec слоя ${layer.instrument} положительный`);
     assertEqual(layer.loadLoopData, false, `loop-данные ${layer.instrument} не грузятся (curl: loop.json 404)`);
