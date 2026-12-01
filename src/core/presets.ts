@@ -2,7 +2,8 @@
  * Пресеты (тембры) — общий список и русские имена (GLOSSARY: пресет (тембр),
  * SPEC §4.6). Единый источник для панели «Тембр», настроек и HUD.
  *
- * Порядок панели «Тембр»: клавишные/сэмпловые сверху, затем синтезаторные.
+ * Порядок панели «Тембр»: клавишные/сэмпловые сверху (оркестр — слоёный
+ * soundfont-пресет, после флейты), затем синтезаторные.
  * Полнота списка гарантируется типом Record<PresetId, string> у PRESET_NAMES.
  */
 import type { PresetId } from "./types";
@@ -14,6 +15,7 @@ export const PRESET_ORDER: ReadonlyArray<PresetId> = [
   "eguitar",
   "strings",
   "flute",
+  "orchestra",
   "organ",
   "synthLead",
   "bass",
@@ -30,6 +32,7 @@ export const PRESET_NAMES: Record<PresetId, string> = {
   eguitar: "Электрогитара",
   strings: "Струнные",
   flute: "Флейта",
+  orchestra: "Оркестр",
   organ: "Орган",
   synthLead: "Синт-лид",
   bass: "Бас",

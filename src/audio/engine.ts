@@ -10,6 +10,7 @@ import type { AudioClock } from "../core/clock";
 import type { LoadState, PresetId } from "../core/types";
 import { DEFAULT_VELOCITY } from "../core/types";
 import type { InstrumentSource } from "./source";
+import { OrchestraSource } from "./orchestra";
 import { SamplerSource } from "./sampler";
 import { SFONT_PRESETS, SoundFontSource } from "./sfont";
 import { SynthSource } from "./synth";
@@ -171,6 +172,15 @@ export class AudioEngine {
   private createSource(id: PresetId): InstrumentSource {
     if (id === "piano") {
       return new SamplerSource(
+        this.clock.context(),
+        (state, progress) => this.onLoadState?.(id, state, progress),
+        this.master,
+      );
+    }
+    if (id === "orchestra") {
+      // Слоёный пресет (PIANO-26): нота = несколько soundfont-инструментов
+      // разом, загрузка слоёв агрегируется в одно состояние (GLOSSARY: Оркестр).
+      return new OrchestraSource(
         this.clock.context(),
         (state, progress) => this.onLoadState?.(id, state, progress),
         this.master,

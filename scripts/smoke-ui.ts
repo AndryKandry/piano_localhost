@@ -17,7 +17,8 @@ import {
 } from "../src/core/settings";
 import { countHandNotes, cloneMelody, clampSplitPoint, resplitMelody, SPLIT_MAX, SPLIT_MIN } from "../src/library/split";
 import { PRESET_NAMES, PRESET_ORDER } from "../src/core/presets";
-import type { Melody, Note } from "../src/core/types";
+import { aggregateLoadState, ORCHESTRA_LAYERS } from "../src/audio/orchestra";
+import type { LoadState, Melody, Note } from "../src/core/types";
 
 let checks = 0;
 function assert(condition: boolean, message: string): void {
@@ -202,7 +203,7 @@ function testSplit(): void {
 
 function testPresets(): void {
   console.log("Пресеты:");
-  assertEqual(PRESET_ORDER.length, 10, "десять пресетов (v3: +электрогитара, драм-машина)");
+  assertEqual(PRESET_ORDER.length, 11, "одиннадцать пресетов (v3: +электрогитара, драм-машина; PIANO-26: +оркестр)");
   assert(new Set(PRESET_ORDER).size === PRESET_ORDER.length, "ids пресетов уникальны");
   for (const id of PRESET_ORDER) {
     assert(PRESET_NAMES[id] !== undefined, `русское имя для ${id}`);
@@ -217,11 +218,78 @@ function testPresets(): void {
   assertEqual(normalizeSettings({ defaultPreset: "guitar" }).defaultPreset, "guitar", "гитара валидна");
   assertEqual(normalizeSettings({ defaultPreset: "eguitar" }).defaultPreset, "eguitar", "электрогитара валидна");
   assertEqual(normalizeSettings({ defaultPreset: "drums" }).defaultPreset, "drums", "драм-машина валидна");
-  // Порядок панели (PIANO-25): электрогитара сразу после гитары, драм-машина — после баса.
+  assertEqual(normalizeSettings({ defaultPreset: "orchestra" }).defaultPreset, "orchestra", "оркестр валиден");
+  // Порядок панели (PIANO-25, PIANO-26): электрогитара сразу после гитары,
+  // оркестр — после флейты, драм-машина — после баса.
   assertEqual(PRESET_ORDER.indexOf("eguitar"), PRESET_ORDER.indexOf("guitar") + 1, "электрогитара после гитары");
+  assertEqual(PRESET_ORDER.indexOf("orchestra"), PRESET_ORDER.indexOf("flute") + 1, "оркестр после флейты");
   assertEqual(PRESET_ORDER[PRESET_ORDER.length - 1], "drums", "драм-машина замыкает список (после баса)");
+  assertEqual(PRESET_NAMES.orchestra, "Оркестр", "русское имя оркестра");
   assertEqual(normalizeSettings({ defaultPreset: "accordion" }).defaultPreset, DEFAULT_SETTINGS.defaultPreset, "неизвестный пресет → дефолт");
   console.log("  OK: список, русские имена, валидация настроек");
+}
+
+// --- 5. Оркестр (PIANO-26): слои и агрегация загрузки ---
+
+function assertLoadState(
+  actual: readonly [LoadState, number | null],
+  expectedState: LoadState,
+  expectedProgress: number | null,
+  message: string,
+): void {
+  assert(
+    actual[0] === expectedState && actual[1] === expectedProgress,
+    `${message} (ожидалось [${expectedState}, ${expectedProgress}], получено [${actual[0]}, ${actual[1]}])`,
+  );
+}
+
+function testOrchestra(): void {
+  console.log("Оркестр (слои и агрегация загрузки):");
+  assertEqual(ORCHESTRA_LAYERS.length, 4, "четыре слоя оркестра");
+  const instruments = ORCHESTRA_LAYERS.map((layer) => layer.instrument);
+  assert(instruments.includes("string_ensemble_1"), "слой: струнная основа");
+  assert(instruments.includes("brass_section"), "слой: медь");
+  assert(instruments.includes("choir_aahs"), "слой: хор");
+  assert(instruments.includes("timpani"), "слой: литавры");
+  assertEqual(new Set(instruments).size, 4, "инструменты слоёв не повторяются");
+  for (const layer of ORCHESTRA_LAYERS) {
+    assert(layer.releaseSec > 0, `releaseSec слоя ${layer.instrument} положительный`);
+    assertEqual(layer.loadLoopData, false, `loop-данные ${layer.instrument} не грузятся (curl: loop.json 404)`);
+  }
+  // Струнные — основа (gain 1.0), остальные тише; баланс сведёт игрок (PIANO-21).
+  assertEqual(ORCHESTRA_LAYERS[0].gain, 1.0, "струнные — основа громкости (1.0)");
+  for (const layer of ORCHESTRA_LAYERS.slice(1)) {
+    assert((layer.gain ?? 1) < 1, `слой ${layer.instrument} тише основы`);
+  }
+
+  // Агрегация загрузки (чистая функция; правила — aggregateLoadState):
+  // idle пока ничего не началось.
+  assertLoadState(aggregateLoadState([]), "idle", null, "пустой список → idle");
+  assertLoadState(aggregateLoadState([["idle", null], ["idle", null]]), "idle", null, "все idle → idle");
+  // loading, пока грузится хоть один слой.
+  assertLoadState(aggregateLoadState([["loading", null]]), "loading", null, "loading без прогресса → indeterminate");
+  assertLoadState(aggregateLoadState([["loading", null], ["loading", 0.5]]), "loading", 0.25, "null-прогресс слоя не считается в среднее");
+  assertLoadState(aggregateLoadState([["idle", null], ["loading", 0.5]]), "loading", 0.25, "idle + loading → loading (среднее по всем слоям)");
+  assertApprox(aggregateLoadState([["loading", 0.2], ["loading", 0.4], ["loading", 0.6], ["loading", 0.8]])[1] ?? -1, 0.5, "средний прогресс четырёх грузящихся слоёв");
+  // Готовый слой считается 1 — среднее не откатывается назад.
+  assertApprox(aggregateLoadState([["ready", 1], ["loading", 0.2], ["loading", 0.4], ["loading", 0.6]])[1] ?? -1, 0.55, "ready-слой считается единицей в среднем");
+  const before = aggregateLoadState([["loading", 0.25], ["loading", 0.25], ["loading", 0.25], ["loading", 0.25]])[1] ?? 0;
+  const after = aggregateLoadState([["ready", 1], ["loading", 0.25], ["loading", 0.25], ["loading", 0.25]])[1] ?? 1;
+  assert(after >= before, "прогресс монотонен: ready слоя не уменьшает среднее");
+  // error при загрузке не глушит пресет: остальные слои ещё грузятся; упавший
+  // слой считается 1, среднее — по всем трём: (1 + 0.5 + 0.5) / 3 = 2/3.
+  const errorWhileLoading = aggregateLoadState([["error", null], ["loading", 0.5], ["loading", 0.5]]);
+  assertEqual(errorWhileLoading[0], "loading", "error-слой завершён, остальные грузятся → loading");
+  assertApprox(errorWhileLoading[1] ?? -1, 2 / 3, "error-слой считается единицей в среднем");
+  // ready: все готовы.
+  assertLoadState(aggregateLoadState([["ready", 1], ["ready", 1], ["ready", 1], ["ready", 1]]), "ready", 1, "все ready → ready");
+  // Частичная деградация: загрузка завершилась, звучит хотя бы один слой.
+  assertLoadState(aggregateLoadState([["ready", 1], ["ready", 1], ["ready", 1], ["error", null]]), "ready", 1, "3 ready + 1 error → ready (частично звучит)");
+  assertLoadState(aggregateLoadState([["error", null], ["ready", 1]]), "ready", 1, "1 ready + 1 error → ready");
+  // error: не звучит ни один слой.
+  assertLoadState(aggregateLoadState([["error", null], ["error", null], ["error", null], ["error", null]]), "error", null, "все error → error");
+  assertLoadState(aggregateLoadState([["error", null], ["idle", null]]), "error", null, "error + idle без ready → error");
+  console.log("  OK: слои оркестра, агрегация idle/loading/ready/error");
 }
 
 function main(): void {
@@ -229,6 +297,7 @@ function main(): void {
   testRoundtrip();
   testSplit();
   testPresets();
+  testOrchestra();
   console.log(`SMOKE OK: ${checks} проверок пройдено`);
 }
 
