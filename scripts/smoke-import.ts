@@ -114,8 +114,9 @@ function midiFile(format: number, trackChunks: number[][]): ArrayBuffer {
 
 // --- MIDI: имя трека → right ---
 
-function namedTrackMidi(): ArrayBuffer {
+function namedTrackMidi(songTitle = ""): ArrayBuffer {
   const conductor = trackChunk([
+    ...(songTitle ? [{ delta: 0, bytes: metaEvent(0x03, [...songTitle].map((c) => c.charCodeAt(0))) }] : []),
     { delta: 0, bytes: TEMPO_120 },
     { delta: 0, bytes: END_OF_TRACK },
   ]);
@@ -248,6 +249,13 @@ function testMidi(): void {
   assert(named.splitPoint === undefined, "splitPoint нет, когда руки определены именем");
   assertEqual(named.timeSignature.numerator, 4, "нет 0x58 → дефолт 4/4 (числитель)");
   assertEqual(named.timeSignature.denominator, 4, "нет 0x58 → дефолт 4/4 (знаменатель)");
+
+  // Название: header «Right Hand» (имя партии) и «Каприз №24» (CP1251-мусор
+  // кириллицы) ОБА игнорируются — title всегда из имени файла (PIANO-жалоба).
+  const partyTitled = parseMidi(namedTrackMidi(), { fallbackTitle: "Мой файл" });
+  assertEqual(partyTitled.title, "Мой файл", "header=имя партии → title из имени файла");
+  const songTitled = parseMidi(namedTrackMidi("Каприз №24"), { fallbackTitle: "Мой файл" });
+  assertEqual(songTitled.title, "Мой файл", "кириллический header (CP1251-мусор) → тоже имя файла");
 
   // Размер из meta 0x58: 3/4 в conductor-треке; без него — дефолт 4/4.
   const triple = parseMidi(timeSignatureMidi(true), { fallbackTitle: "Тест" });

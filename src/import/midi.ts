@@ -101,11 +101,14 @@ export function parseMidi(buffer: ArrayBuffer, options: MidiImportOptions = {}):
   // остальные собираются в общий пул и делятся сплитом по питчу.
   const named: Note[] = [];
   const unassignedRaw: Array<{ pitch: number; time: number; duration: number; velocity: number }> = [];
+  /** Имена треков с нотами — для фильтра «header.name = имя партии?» (title). */
+  const partyNames = new Set<string>();
 
   for (const track of midi.tracks) {
     // Перкуссия (каналы 9/10) — не партия руки, в пианино не попадает.
     if (track.instrument.percussion) continue;
     const byName = handFromName(track.name);
+    if (track.name.trim() !== "") partyNames.add(track.name.trim().toLowerCase());
     const byChannel = byName === undefined ? handFromChannel(track.channel) : undefined;
     for (const note of track.notes) {
       const hand = byName ?? byChannel;
@@ -154,7 +157,13 @@ export function parseMidi(buffer: ArrayBuffer, options: MidiImportOptions = {}):
     notes,
     tempoMap,
   };
-  if (midi.header.name.trim() !== "") parts.title = midi.header.name.trim();
+  // Название карточки пользовательского MIDI — всегда ИМЯ ФАЙЛА (PIANO-жалоба:
+  // «непонятно, откуда получится название»). Причины не брать из MIDI:
+  // header.name у @tonejs/midi = ПОСЛЕДНИЙ trackName (имя партии «Right Hand»
+  // перетирает кондукторское название), пустой кондуктор выбрасывается из
+  // tracks, а кириллица в meta — CP1251-байты (SMF из Windows не UTF-8),
+  // читаются мусором. Предсказуемость важнее редкого настоящего заголовка.
+  void midi.header.name;
   const timeSignature = readTimeSignature(midi.header.timeSignatures);
   if (timeSignature !== undefined) parts.timeSignature = timeSignature;
   if (splitPoint !== undefined) parts.splitPoint = splitPoint;
