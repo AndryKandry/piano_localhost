@@ -33,6 +33,8 @@ export interface MelodyMeta {
 /** Дата добавления пользовательской мелодии (для сортировки списка). */
 interface UserMeta extends MelodyMeta {
   addedAt: number;
+  /** Имя исходного файла — источник названия при загрузке библиотеки (title-фикс). */
+  fileName?: string;
 }
 
 /** Запись в IndexedDB: сырой файл для повторного разбора + готовая Melody. */
@@ -41,6 +43,7 @@ interface StoredUserMelody {
   title: string;
   composer: string;
   addedAt: number;
+  fileName?: string;
   buffer: ArrayBuffer;
   melody: Melody;
 }
@@ -133,6 +136,14 @@ function stripExtension(fileName: string): string {
   return dot > 0 ? fileName.slice(0, dot) : fileName;
 }
 
+/** «ODE_TO_JOY.mid» → «ODE TO JOY»: подчёркивания/дефисы → пробелы. */
+function prettifyFileName(fileName: string): string {
+  return stripExtension(fileName)
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export class LibraryStore {
   #melodies = new Map<string, Melody>();
   #meta = new Map<string, MelodyMeta>();
@@ -200,6 +211,7 @@ export class LibraryStore {
       source: "user",
       durationSec: melody.durationSec,
       addedAt: Date.now(),
+      fileName: file.name,
     };
     if (hasIndexedDb()) {
       const record: StoredUserMelody = {
@@ -207,6 +219,7 @@ export class LibraryStore {
         title: meta.title,
         composer: meta.composer,
         addedAt: meta.addedAt,
+        fileName: file.name,
         buffer,
         melody,
       };
@@ -270,10 +283,37 @@ export class LibraryStore {
   async #loadUserMelodies(): Promise<void> {
     if (!hasIndexedDb()) return;
     const records = await idbGetAll();
+    let retitled = false;
     for (const record of records) {
       const melody: Melody = { ...record.melody, id: record.id };
+      // Title-фикс (PIANO-жалоба): название карточки пользовательского MIDI —
+      // всегда имя файла. Старые записи из IndexedDB перетитуловываются при
+      // загрузке библиотеки; записи без fileName (до фикса) не трогаем.
+      if (record.fileName) {
+        const fileTitle = prettifyFileName(record.fileName);
+        if (melody.title !== fileTitle) {
+          melody.title = fileTitle;
+          retitled = true;
+        }
+      }
       this.#melodies.set(record.id, melody);
     }
+    const storedMeta = readJson<UserMeta[]>(LS_USER_META, []);
+    if (storedMeta !== null) {
+      for (const meta of storedMeta) {
+        const record = records.find((entry) => entry.id === meta.id);
+        if (record?.fileName && meta.fileName !== record.fileName) meta.fileName = record.fileName;
+        if (record?.fileName) {
+          const fileTitle = prettifyFileName(record.fileName);
+          if (meta.title !== fileTitle) {
+            meta.title = fileTitle;
+            retitled = true;
+          }
+        }
+        this.#meta.set(meta.id, meta);
+      }
+    }
+    if (retitled) this.persistUserMeta();
   }
 
   private persistUserMeta(): void {
