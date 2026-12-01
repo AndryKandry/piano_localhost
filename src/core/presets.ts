@@ -11,11 +11,13 @@ export const PRESET_ORDER: ReadonlyArray<PresetId> = [
   "piano",
   "epiano",
   "guitar",
+  "eguitar",
   "strings",
   "flute",
   "organ",
   "synthLead",
   "bass",
+  "drums",
 ];
 
 /** Те же ids без порядка — валидация defaultPreset в настройках. */
@@ -25,9 +27,11 @@ export const PRESET_NAMES: Record<PresetId, string> = {
   piano: "Фортепиано",
   epiano: "Электропиано",
   guitar: "Гитара",
+  eguitar: "Электрогитара",
   strings: "Струнные",
   flute: "Флейта",
   organ: "Орган",
   synthLead: "Синт-лид",
   bass: "Бас",
+  drums: "Драм-машина",
 };

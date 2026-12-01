@@ -198,7 +198,7 @@ function testSplit(): void {
 
 function testPresets(): void {
   console.log("Пресеты:");
-  assertEqual(PRESET_ORDER.length, 8, "восемь пресетов (v2: +электропиано, гитара, струнные, флейта)");
+  assertEqual(PRESET_ORDER.length, 10, "десять пресетов (v3: +электрогитара, драм-машина)");
   assert(new Set(PRESET_ORDER).size === PRESET_ORDER.length, "ids пресетов уникальны");
   for (const id of PRESET_ORDER) {
     assert(PRESET_NAMES[id] !== undefined, `русское имя для ${id}`);
@@ -211,6 +211,11 @@ function testPresets(): void {
   }
   assertEqual(normalizeSettings({ defaultPreset: "synthLead" }).defaultPreset, "synthLead", "синт-пресеты валидны");
   assertEqual(normalizeSettings({ defaultPreset: "guitar" }).defaultPreset, "guitar", "гитара валидна");
+  assertEqual(normalizeSettings({ defaultPreset: "eguitar" }).defaultPreset, "eguitar", "электрогитара валидна");
+  assertEqual(normalizeSettings({ defaultPreset: "drums" }).defaultPreset, "drums", "драм-машина валидна");
+  // Порядок панели (PIANO-25): электрогитара сразу после гитары, драм-машина — после баса.
+  assertEqual(PRESET_ORDER.indexOf("eguitar"), PRESET_ORDER.indexOf("guitar") + 1, "электрогитара после гитары");
+  assertEqual(PRESET_ORDER[PRESET_ORDER.length - 1], "drums", "драм-машина замыкает список (после баса)");
   assertEqual(normalizeSettings({ defaultPreset: "accordion" }).defaultPreset, DEFAULT_SETTINGS.defaultPreset, "неизвестный пресет → дефолт");
   console.log("  OK: список, русские имена, валидация настроек");
 }

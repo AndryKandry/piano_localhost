@@ -1,7 +1,8 @@
 /**
  * Сэмпловые пресеты на soundfont-банке (ADR-002): Электропиано, Гитара,
- * Струнные, Флейта — smplr Soundfont поверх midi-js-soundfonts (gleitz CDN,
- * kit MusyngKite — как у сэмплов фортепиано ленивая загрузка с прогрессом).
+ * Электрогитара, Струнные, Флейта, Драм-машина — smplr Soundfont поверх
+ * midi-js-soundfonts (gleitz CDN, kit MusyngKite — как у сэмплов фортепиано
+ * ленивая загрузка с прогрессом).
  * Паттерн — audio/sampler.ts: stops-стек по питчу (репичи), notify наружу
  * для индикации загрузки, dispose освобождает инструмент.
  *
@@ -10,6 +11,9 @@
  * тянущаяся: тянем loop-данные (goldst.dev), чтобы сэмпл не обрывался, пока
  * клавиша держится; недоступность loop-данных не ошибка — smplr молча играет
  * без цикла. Струнные в банке без loop-данных — one-shot с затуханием.
+ * Драм-машина (synth_drum) — GM-перкуссия хроматически: каждая клавиша — свой
+ * перкуссионный звук, release короткий (0.12) — гейт почти сразу, сэмпл
+ * one-shot.
  */
 import { Soundfont } from "smplr";
 import type { LoadState, PresetId } from "../core/types";
@@ -45,8 +49,10 @@ interface ScheduledStop {
 export const SFONT_PRESETS: Partial<Record<PresetId, SfontSpec>> = {
   epiano: { instrument: "electric_piano_1", releaseSec: 0.3, loadLoopData: false, gain: 1.15 },
   guitar: { instrument: "acoustic_guitar_steel", releaseSec: 0.35, loadLoopData: false, gain: 2.3 },
+  eguitar: { instrument: "overdriven_guitar", releaseSec: 0.35, loadLoopData: false, gain: 1.4 },
   strings: { instrument: "string_ensemble_1", releaseSec: 0.5, loadLoopData: false, gain: 1.25 },
   flute: { instrument: "flute", releaseSec: 0.35, loadLoopData: true, gain: 1.25 },
+  drums: { instrument: "synth_drum", releaseSec: 0.12, loadLoopData: false, gain: 1.15 },
 };
 
 export class SoundFontSource implements InstrumentSource {

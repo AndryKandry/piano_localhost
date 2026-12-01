@@ -9,19 +9,22 @@ export type HandPart = "right" | "left";
 
 /**
  * Пресет (тембр) — инструмент звучания (GLOSSARY).
- * piano — сэмплы Splendid (audio/sampler.ts); epiano/guitar/strings/flute —
- * сэмплы soundfont-банка (audio/sfont.ts); organ/synthLead/bass — синтезаторные
- * голоса (audio/synth.ts). Список и имена — core/presets.ts (единый источник).
+ * piano — сэмплы Splendid (audio/sampler.ts); epiano/guitar/eguitar/strings/
+ * flute/drums — сэмплы soundfont-банка (audio/sfont.ts); organ/synthLead/bass —
+ * синтезаторные голоса (audio/synth.ts). Список и имена — core/presets.ts
+ * (единый источник).
  */
 export type PresetId =
   | "piano"
   | "epiano"
   | "guitar"
+  | "eguitar"
   | "strings"
   | "flute"
   | "organ"
   | "synthLead"
-  | "bass";
+  | "bass"
+  | "drums";
 
 /** Нота — каноничное представление (ADR-003 п.3). */
 export interface Note {
