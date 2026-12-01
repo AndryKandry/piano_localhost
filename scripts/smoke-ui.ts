@@ -245,7 +245,7 @@ function assertLoadState(
 
 function testOrchestra(): void {
   console.log("Оркестр (слои и агрегация загрузки):");
-  assertEqual(ORCHESTRA_LAYERS.length, 4, "четыре слоя оркестра");
+  assertEqual(ORCHESTRA_LAYERS.length, 8, "восемь слоёв оркестра (расширение 2026-12-01)");
   const instruments = ORCHESTRA_LAYERS.map((layer) => layer.instrument);
   assert(instruments.includes("string_ensemble_1"), "слой: струнная основа");
   assert(instruments.includes("brass_section"), "слой: медь");
