@@ -25,6 +25,12 @@ export const ORCHESTRA_LAYERS: ReadonlyArray<SfontSpec> = [
   { instrument: "brass_section", releaseSec: 0.4, loadLoopData: false, gain: 0.55 },
   { instrument: "choir_aahs", releaseSec: 0.9, loadLoopData: false, gain: 0.5 },
   { instrument: "timpani", releaseSec: 0.5, loadLoopData: false, gain: 0.35 },
+  // Расширение (запрос игрока 2026-12-01): плотность середины и фундамент.
+  { instrument: "french_horn", releaseSec: 0.5, loadLoopData: false, gain: 0.45 },
+  { instrument: "clarinet", releaseSec: 0.5, loadLoopData: false, gain: 0.4 },
+  { instrument: "contrabass", releaseSec: 0.8, loadLoopData: false, gain: 0.4 },
+  // Блеск атаки: арпа на головке ноты (короткий, только щипок).
+  { instrument: "orchestral_harp", releaseSec: 0.15, loadLoopData: false, gain: 0.3 },
 ];
 
 /** Состояние загрузки одного слоя: [LoadState, прогресс 0–1 или null]. */
