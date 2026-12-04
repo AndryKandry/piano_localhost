@@ -87,6 +87,38 @@ export function initSidePanel(deps: PanelsDeps): PanelsApi {
     fileInput.value = "";
   });
 
+  // --- Импорт по URL (PIANO-24): ссылка на .mid/.musicxml в интернете ---
+  const urlInput = el("input") as HTMLInputElement;
+  urlInput.type = "url";
+  urlInput.placeholder = "https://…/song.mid";
+  urlInput.className = "url-input";
+  urlInput.spellcheck = false;
+  const urlBtn = gameButton("Загрузить по ссылке", () => void handleUrl());
+  urlBtn.classList.add("wide");
+  async function handleUrl(): Promise<void> {
+    const url = urlInput.value;
+    if (url.trim() === "") return;
+    urlBtn.disabled = true;
+    try {
+      const meta = await library.addFromUrl(url);
+      showToast(`Загружено: ${meta.title}`, "info");
+      urlInput.value = "";
+      api.refreshLibrary();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error), "error");
+    } finally {
+      urlBtn.disabled = false;
+    }
+  }
+  urlInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault(); // не отправлять случайную форму / не терять фокус
+      void handleUrl();
+    }
+  });
+  const urlHint = el("p", "panel-hint", "Прямая ссылка на файл с https://. Хосты без CORS качаются через публичный прокси.");
+  uploadSection.append(urlInput, urlBtn, urlHint);
+
   // --- Секция «Тембр» ---
   const timbreSection = el("section", "panel-section");
   timbreSection.appendChild(el("h3", "panel-heading", "Тембр"));

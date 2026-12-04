@@ -14,6 +14,7 @@ import { parseMidi } from "../import/midi";
 import { ImportError } from "../import/shared";
 import { parseMusicXml } from "../import/musicxml";
 import { BUILTIN_SPECS } from "./builtin-data";
+import { downloadNameFromUrl, downloadAttempts, validateImportUrl } from "./url-import";
 
 /** Источник мелодии в библиотеке. */
 export type MelodySource = "builtin" | "user";
@@ -201,7 +202,49 @@ export class LibraryStore {
    */
   async addUserFile(file: File): Promise<MelodyMeta> {
     const buffer = await file.arrayBuffer();
-    const melody = this.parseUserFile(file.name, buffer);
+    return this.addUserBuffer(file.name, buffer);
+  }
+
+  /**
+   * Импорт по URL (PIANO-24): https-ссылка на .mid/.musicxml. Прямой fetch,
+   * при сетевом провале/CORS — публичный прокси (url-import.ts). Имя файла —
+   * последний сегмент ссылки; сохранение — как у обычного файла.
+   */
+  async addFromUrl(rawUrl: string): Promise<MelodyMeta> {
+    const url = validateImportUrl(rawUrl);
+    let buffer: ArrayBuffer | null = null;
+    let lastError = "";
+    for (const attempt of downloadAttempts(url)) {
+      try {
+        const response = await fetch(attempt, { redirect: "follow" });
+        if (!response.ok) {
+          lastError = `сервер ответил ${response.status}`;
+          continue;
+        }
+        const candidate = await response.arrayBuffer();
+        if (candidate.byteLength === 0) {
+          lastError = "по ссылке пришёл пустой файл";
+          continue;
+        }
+        if (candidate.byteLength > 20 * 1024 * 1024) {
+          throw new ImportError("Файл больше 20 МБ — слишком большой для импорта по ссылке.");
+        }
+        buffer = candidate;
+        break;
+      } catch (error) {
+        // TypeError при fetch = CORS/сеть — это ожидаемый провал прямого пути.
+        lastError = error instanceof TypeError ? "хост блокирует прямой доступ (CORS)" : String(error);
+      }
+    }
+    if (buffer === null) {
+      throw new ImportError(`Не удалось скачать файл по ссылке: ${lastError}. Попробуй прямую ссылку на .mid файл.`);
+    }
+    return this.addUserBuffer(downloadNameFromUrl(url), buffer);
+  }
+
+  /** Общий путь сохранения разобранного файла (файл или URL). */
+  private async addUserBuffer(fileName: string, buffer: ArrayBuffer): Promise<MelodyMeta> {
+    const melody = this.parseUserFile(fileName, buffer);
     const id = `user:${makeId()}`;
     melody.id = id;
     const meta: UserMeta = {
@@ -211,7 +254,7 @@ export class LibraryStore {
       source: "user",
       durationSec: melody.durationSec,
       addedAt: Date.now(),
-      fileName: file.name,
+      fileName: fileName,
     };
     if (hasIndexedDb()) {
       const record: StoredUserMelody = {
@@ -219,7 +262,7 @@ export class LibraryStore {
         title: meta.title,
         composer: meta.composer,
         addedAt: meta.addedAt,
-        fileName: file.name,
+        fileName: fileName,
         buffer,
         melody,
       };
