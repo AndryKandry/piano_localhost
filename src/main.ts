@@ -31,6 +31,7 @@ import { KeyboardInput } from "./input/keyboard";
 import { KeyboardRenderer } from "./render/keyboard";
 import { NoteFieldRenderer } from "./render/notefield";
 import { SongStaffRenderer } from "./render/songstaff";
+import { SheetRenderer } from "./render/sheet";
 import { computeKeyHighlight } from "./render/highlight";
 import { applyPartyColors } from "./render/colors";
 import { Player, HAND_MODE_NAMES, PLAYER_MODE_NAMES, type HandMode, type PlayerMode } from "./player/player";
@@ -265,6 +266,7 @@ const dialogs = initDialogs({
     player.loadMelody(melody); // resplitMelody уже вернул свежую копию с новыми партиями
     notefield.resetMelodyCache(); // id и число нот те же — кэш держит старые объекты нот
     songstaff.resetMelodyCache(); // кэш нот стана — по той же причине
+    sheet.resetMelodyCache(); // кэш раскладки листа — по той же причине
     activeMelodyId = id;
     panels.setActiveMelody(id);
   },
@@ -465,6 +467,9 @@ const notefield = new NoteFieldRenderer(noteCanvas);
 // songstaff — по настройке melodyDisplay (чекбокс «Стан», SPEC §8 бэклог).
 // Рисунок стана — рендер «Азбуки»; шрифт Bravura — лениво при первом кадре.
 const songstaff = new SongStaffRenderer(noteCanvas, new NotationRenderer(noteCanvas));
+// Нотный лист (PIANO-27): тот же #noteCanvas, третий рендер отображения —
+// многострочные системы, ноты стоят, страница листа скачет между системами.
+const sheet = new SheetRenderer(noteCanvas, new NotationRenderer(noteCanvas));
 let staffFontRequested = false;
 
 let layoutDirty = true;
@@ -478,7 +483,8 @@ function ensureLayout(): KeyboardLayout {
     keyboardStateKey = null; // форсируем render — иначе клавиатура останется пустой
   }
   notefield.resize();
-  songstaff.resize(); // тот же элемент канваса — оба кэша размера держим свежими
+  songstaff.resize(); // тот же элемент канваса — все кэши размера держим свежими
+  sheet.resize();
   if (layoutDirty || !layout) {
     const { width, height } = keyboardRenderer.size;
     layout = computeKeyboardLayout(width, height, mapping.pitches());
@@ -515,16 +521,24 @@ function drawFrame(): void {
     const melody = player.currentMelody;
     const songTime = player.songTime();
 
-    // Нотный стан (PIANO-16): в «Стан» и «Стан (ждать)»; в свободной игре
-    // поле пусто, как раньше (SPEC §4.3). Ровно один рендер рисует #noteCanvas
-    // в кадре — буферы не конфликтуют.
+    // Нотный стан (PIANO-16) и нотный лист (PIANO-27): в «Стан», «Стан (ждать)»
+    // и «Лист»; в свободной игре поле пусто, как раньше (SPEC §4.3). Ровно один
+    // рендер рисует #noteCanvas в кадре — буферы не конфликтуют.
     const display = settings.get().melodyDisplay;
-    // «Стан (ждать)»: режим сам держит ожидание нажатия — чекбокс Wait
-    // отключён, форсим каждый кадр (idempotent).
-    if (display === "staffWait" && melody !== null && player.currentMode !== "free" && !player.isWaitMode) {
+    // «Стан (ждать)» и «Лист»: режим сам держит ожидание нажатия — чекбокс
+    // Wait отключён, форсим каждый кадр (idempotent).
+    if (
+      (display === "staffWait" || display === "sheet") &&
+      melody !== null &&
+      player.currentMode !== "free" &&
+      !player.isWaitMode
+    ) {
       player.setWaitMode(true);
     }
-    const staffMode = (display === "staff" || display === "staffWait") && melody !== null && player.currentMode !== "free";
+    const staffMode =
+      (display === "staff" || display === "staffWait" || display === "sheet") &&
+      melody !== null &&
+      player.currentMode !== "free";
     if (staffMode && melody) {
       // Шрифт глифов (SMuFL) лениво при первом кадре стана; до загрузки стан
       // виден линиями — головки появятся с шрифтом.
@@ -534,13 +548,25 @@ function drawFrame(): void {
           console.error("Не удалось загрузить шрифт Bravura", error),
         );
       }
-      songstaff.draw({
-        melody,
-        songTime,
-        autoplay: player.currentMode === "autoplay",
-        isPlayable: (note) => player.isPlayableNote(note),
-        hitWindowSec: player.hitWindowSec,
-      });
+      if (display === "sheet") {
+        sheet.draw({
+          melody,
+          songTime,
+          // Питчи ожидаемой группы (wait-семантика листа): аккорд ждётся
+          // целиком; pendingPlayablePitches дал бы питчи ВСЕЙ оставшейся
+          // части — подсветил бы будущие строки.
+          currentPitches: player.expectedPitches(),
+          dim: !player.isRunning, // до старта и на паузе лист приглушён
+        });
+      } else {
+        songstaff.draw({
+          melody,
+          songTime,
+          autoplay: player.currentMode === "autoplay",
+          isPlayable: (note) => player.isPlayableNote(note),
+          hitWindowSec: player.hitWindowSec,
+        });
+      }
     } else {
       notefield.draw({
         melody,

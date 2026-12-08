@@ -33,13 +33,15 @@ export const GUITAR_HINT_MODES: readonly GuitarHintMode[] = ["keyboard", "fretbo
 /**
  * Отображение мелодии на игровом поле (PIANO-16, бэклог SPEC §8): «falling» —
  * падающие колонки (дефолт), «staff» — нотный стан с бегущим окном чтения
- * (курсор на ~25% ширины). Стан рисуется только в обучении/автоплее; в
- * свободной игре поле пусто, как раньше (SPEC §4.3).
+ * (курсор на ~25% ширины), «sheet» — многострочный нотный лист (PIANO-27):
+ * системы с переносом тактов, ноты стоят, текущая подсвечена, wait-семантика
+ * (чтение с листа в своём темпе, как в тетради SPEC §4.13). Стан и лист
+ * рисуются только в обучении/автоплее; в свободной игре поле пусто (SPEC §4.3).
  */
-/** Отображение мелодии: падающие блоки / стан в темпе / стан с ожиданием нажатия. */
-export type MelodyDisplay = "falling" | "staff" | "staffWait";
+/** Отображение мелодии: падающие блоки / стан в темпе / стан с ожиданием / лист. */
+export type MelodyDisplay = "falling" | "staff" | "staffWait" | "sheet";
 
-export const MELODY_DISPLAYS: readonly MelodyDisplay[] = ["falling", "staff", "staffWait"];
+export const MELODY_DISPLAYS: readonly MelodyDisplay[] = ["falling", "staff", "staffWait", "sheet"];
 
 export interface Settings {
   partyColors: PartyColors;
