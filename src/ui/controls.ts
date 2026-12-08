@@ -82,15 +82,17 @@ export function initControls(deps: ControlsDeps): ControlsApi {
   const metroLabel = el("label", "check-label", "Метроном");
   metroLabel.htmlFor = metroCheck.id;
 
-  // --- Отображение мелодии (PIANO-16 + вариант B ревью UX): сегмент трёх
-  // режимов. «Стан (ждать)» — стан + форсированный wait-mode: время стоит,
-  // пока нота не сыграна (чтение с листа в своём темпе, как в Азбуке).
-  // В этом режиме чекбокс Wait-mode отключён и включён принудительно.
+  // --- Отображение мелодии (PIANO-16 + PIANO-27): сегмент четырёх режимов.
+  // «Стан (ждать)» и «Лист» — режимы с форсированным wait-mode: время стоит,
+  // пока нота не сыграна (чтение в своём темпе, как в Азбуке). В обоих
+  // чекбокс Wait-mode отключён и включён принудительно.
   const DISPLAY_LABELS: ReadonlyArray<readonly [MelodyDisplay, string]> = [
     ["falling", "Блоки"],
     ["staff", "Стан"],
     ["staffWait", "Стан (ждать)"],
+    ["sheet", "Лист"],
   ];
+  const WAIT_FORCED_DISPLAYS: ReadonlyArray<MelodyDisplay> = ["staffWait", "sheet"];
   const displayButtons = new Map<MelodyDisplay, HTMLButtonElement>();
   const displayGroup = el("div", "seg");
   displayGroup.setAttribute("role", "group");
@@ -98,7 +100,7 @@ export function initControls(deps: ControlsDeps): ControlsApi {
   for (const [value, label] of DISPLAY_LABELS) {
     const button = gameButton(label, () => {
       settings.update({ melodyDisplay: value });
-      if (value === "staffWait") player.setWaitMode(true); // режим = ждать нажатия
+      if (WAIT_FORCED_DISPLAYS.includes(value)) player.setWaitMode(true); // режим = ждать нажатия
     }, "btn seg-item");
     displayButtons.set(value, button);
     displayGroup.appendChild(button);
@@ -214,12 +216,12 @@ export function initControls(deps: ControlsDeps): ControlsApi {
         metroCheck.checked = player.isMetronomeOn;
       }
       // Отображение: сегмент по настройке + принудительный wait в «Стан (ждать)»
-      // (чекбокс Wait отключён — режим сам держит ожидание нажатия).
+      // и «Лист» (чекбокс Wait отключён — режим сам держит ожидание нажатия).
       const display = settings.get().melodyDisplay;
       if (display !== cache.display) {
         cache.display = display;
         syncSeg(displayButtons, display);
-        const waitForced = display === "staffWait";
+        const waitForced = WAIT_FORCED_DISPLAYS.includes(display);
         waitCheck.disabled = waitForced;
         if (waitForced) waitCheck.checked = true;
       }
