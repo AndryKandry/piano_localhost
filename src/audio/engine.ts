@@ -9,6 +9,7 @@
 import type { AudioClock } from "../core/clock";
 import type { LoadState, PresetId } from "../core/types";
 import { DEFAULT_VELOCITY } from "../core/types";
+import { PRESET_ORDER } from "../core/presets";
 import type { InstrumentSource } from "./source";
 import { OrchestraSource } from "./orchestra";
 import { SFONT_PRESETS, SoundFontSource } from "./sfont";
@@ -156,6 +157,17 @@ export class AudioEngine {
    */
   cancelScheduled(fromSec: number): void {
     for (const src of this.sources.values()) src.cancelScheduled(fromSec);
+  }
+
+  /**
+   * Фоновый префетч всех soundfont-пресетов (PIANO-наблюдение: ленивая
+   * загрузка при первом выборе тембра выглядит как «сэмплы не грузятся»).
+   * Вызывается после первого жеста — трафик ~15 МБ один раз, дальше SW-кэш.
+   */
+  preloadAllSources(): void {
+    for (const id of PRESET_ORDER) {
+      if (id !== "piano" && id !== "orchestra") this.ensureSource(id);
+    }
   }
 
   /** Ленивое создание источника пресета (сэмплы фортепиано — при первом использовании). */

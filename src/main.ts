@@ -56,6 +56,10 @@ clock.init();
 clock.attachUnlock();
 
 const engine = new AudioEngine(clock, settings.get().defaultPreset);
+// Фоновый префетч soundfont-пресетов сразу при старте (PIANO-наблюдение:
+// ленивая загрузка тембра при первом выборе выглядела как «сэмплы не
+// грузятся»). Оркестр не префетчим — 4 слоя ~10 МБ тянем при первом выборе.
+engine.preloadAllSources();
 // Метроном (SPEC §4.3): свой gain 0.5 перед мастером — «Громкость» действует
 // и на тики; вкл/выкл приходит из настроек ниже (applySettings).
 const metronome = new Metronome(clock.context(), engine.metronomeBus);
