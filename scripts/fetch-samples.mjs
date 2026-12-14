@@ -17,16 +17,11 @@ const names = [...new Set(LAYERS.flatMap((layer) => layer.samples.map(([, name])
 console.log(`сэмплов в LAYERS: ${names.length}`);
 
 let downloaded = 0;
-let skipped = 0;
 for (const name of names) {
-  const encoded = encodeURIComponent(name);
-  const file = path.join(OUT, `${encoded}.ogg`);
-  try {
-    await writeFile(file, ""); // маркер существования — curl ниже докачает тело
-  } catch {
-    // ignore
-  }
-  const response = await fetch(`${CDN}/${encoded}.ogg`);
+  // На диске — RAW имя («PP D#0.ogg»): GitHub Pages декодирует %20/%23 в URL
+  // и ищет файл по декодированному имени — encoded-имя на диске давало 404.
+  const file = path.join(OUT, `${name}.ogg`);
+  const response = await fetch(`${CDN}/${encodeURIComponent(name)}.ogg`);
   if (!response.ok) {
     console.error(`ПРОВАЛ ${name}: ${response.status}`);
     process.exit(1);
@@ -34,7 +29,6 @@ for (const name of names) {
   const bytes = new Uint8Array(await response.arrayBuffer());
   await writeFile(file, bytes);
   downloaded += 1;
-  skipped += 0;
-  if (downloaded % 20 === 0) console.log(`  ${downloaded}/${names.length}`);
+  if (downloaded % 40 === 0) console.log(`  ${downloaded}/${names.length}`);
 }
 console.log(`готово: ${downloaded} файлов в ${OUT}`);
