@@ -165,8 +165,9 @@ export class AudioEngine {
    * Вызывается после первого жеста — трафик ~15 МБ один раз, дальше SW-кэш.
    */
   preloadAllSources(): void {
+    // Рояль — первый выбранный инструмент (запрос игрока): грузится сразу.
     for (const id of PRESET_ORDER) {
-      if (id !== "piano" && id !== "orchestra") this.ensureSource(id);
+      if (id !== "orchestra") this.ensureSource(id);
     }
   }
 
