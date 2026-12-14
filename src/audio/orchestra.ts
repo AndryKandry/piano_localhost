@@ -109,6 +109,14 @@ export class OrchestraSource implements InstrumentSource {
     );
   }
 
+  get failed(): boolean {
+    return this.layers.some((layer) => layer.failed);
+  }
+
+  whenReady(): Promise<void> {
+    return Promise.all(this.layers.map((layer) => layer.whenReady())).then(() => undefined);
+  }
+
   noteOn(pitch: number, velocity: number, timeSec: number): void {
     for (const layer of this.layers) layer.noteOn(pitch, velocity, timeSec);
   }

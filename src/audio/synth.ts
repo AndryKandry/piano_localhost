@@ -181,6 +181,14 @@ export class SynthSource implements InstrumentSource {
     this.spec = SYNTH_PRESETS[presetId];
   }
 
+  get failed(): boolean {
+    return false; // осцилляторы: загружать нечего, провалов не бывает
+  }
+
+  whenReady(): Promise<void> {
+    return Promise.resolve();
+  }
+
   noteOn(pitch: number, velocity: number, timeSec: number): void {
     const voice = new SynthVoice(this.ctx, this.destination, this.spec, pitch, velocity, timeSec);
     const stack = this.voices.get(pitch) ?? [];

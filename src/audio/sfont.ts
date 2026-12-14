@@ -65,6 +65,10 @@ export class SoundFontSource implements InstrumentSource {
   private readonly releaseSec: number;
   /** Запущенные голоса, стек по питчу (репичи). */
   private readonly stops = new Map<number, ScheduledStop[]>();
+  /** true — хоть одна попытка загрузки провалилась (для пересоздания движком). */
+  private anyError = false;
+  /** Обещание готовности: хранится, чтобы движок ждал в очереди префетча. */
+  private readyPromise: Promise<void>;
 
   constructor(
     presetId: PresetId,
@@ -95,12 +99,24 @@ export class SoundFontSource implements InstrumentSource {
       },
     });
     this.sf = sf;
-    void sf.ready
-      .then(() => notify("ready", 1))
+    this.readyPromise = sf.ready
+      .then(() => {
+        if (this.anyError) return; // partial degradation уже отрепортилена
+        notify("ready", 1);
+      })
       .catch((err: unknown) => {
+        this.anyError = true;
         console.error(`Не удалось загрузить сэмплы ${spec.instrument}:`, err);
         notify("error", null);
       });
+  }
+
+  get failed(): boolean {
+    return this.anyError;
+  }
+
+  whenReady(): Promise<void> {
+    return this.readyPromise;
   }
 
   noteOn(pitch: number, velocity: number, timeSec: number): void {

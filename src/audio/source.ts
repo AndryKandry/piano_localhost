@@ -8,6 +8,12 @@ import type { PresetId } from "../core/types";
 export interface InstrumentSource {
   readonly presetId: PresetId;
 
+  /** true — загрузка сэмплов провалилась: движок пересоздаёт источник при следующем обращении. */
+  readonly failed: boolean;
+
+  /** Резолвится, когда источник готов играть (сэмплы загружены/не нужны). */
+  whenReady(): Promise<void>;
+
   /** Запуск голоса. velocity — MIDI 1–127. */
   noteOn(pitch: number, velocity: number, timeSec: number): void;
 
