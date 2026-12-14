@@ -33,6 +33,11 @@ export class SamplerSource implements InstrumentSource {
     const piano = SplendidGrandPiano(ctx, {
       volume: 100,
       decayTime: DECAY_TIME_SEC,
+      baseUrl: `${import.meta.env.BASE_URL}samples/splendid`,
+      // Safari не декодирует ogg — self-host банку тоже не спасает. MP3-версия
+      //Splendid в банке нет: в Safari пресет играет Soundfont-рояль (mp3 —
+      // Safari совместим), см. engine.createSource ветку isSafari.
+      formats: ["ogg"],
       destination, // мастер-гейн движка (громкость SPEC §4.8); undefined → ctx.destination
       onLoadProgress: (progress) => {
         if (progress.total > 0) notify("loading", progress.loaded / progress.total);

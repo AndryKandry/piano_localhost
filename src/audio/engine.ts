@@ -169,8 +169,25 @@ export class AudioEngine {
     return src;
   }
 
+  /** Safari (без Chrome/Chromium в UA) не декодирует ogg — для него mp3-путь. */
+  private isSafari(): boolean {
+    const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+    return ua.includes("Safari") && !ua.includes("Chrome") && !ua.includes("Chromium");
+  }
+
   private createSource(id: PresetId): InstrumentSource {
     if (id === "piano") {
+      if (this.isSafari()) {
+        // Safari: ogg-сэмплы Splendid не декодируются (и m4a в банке нет) —
+        // mp3-Soundfont рояль из того же банка (Safari играет mp3).
+        return new SoundFontSource(
+          id,
+          { instrument: "acoustic_grand_piano", releaseSec: 0.9, loadLoopData: false, gain: 1.0 },
+          this.clock.context(),
+          (state, progress) => this.onLoadState?.(id, state, progress),
+          this.master,
+        );
+      }
       return new SamplerSource(
         this.clock.context(),
         (state, progress) => this.onLoadState?.(id, state, progress),
